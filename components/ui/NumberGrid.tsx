@@ -5,7 +5,7 @@ import { cn } from "../../lib/utils";
 function classFor(num: PublicNumber, mine: boolean, isWinner: boolean): string {
   if (isWinner) return "bg-green-600 text-white border-green-600";
   if (mine && num.status === "reserved") return "bg-black text-white border-black";
-  if (num.status === "reserved") return "bg-neutral-200 text-neutral-400 border-neutral-200";
+  if (num.status === "reserved") return "bg-red-600 text-white border-red-600";
   return "bg-white text-neutral-800 border-neutral-300";
 }
 

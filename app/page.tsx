@@ -81,7 +81,7 @@ function PageInner() {
           <NumberGrid />
           <div className="mt-3 flex flex-wrap gap-4 text-xs text-neutral-500">
             <Legend dot="border border-neutral-300 bg-white" label="Open" />
-            <Legend dot="bg-neutral-200" label="Taken" />
+            <Legend dot="bg-red-600" label="Taken" />
             <Legend dot="bg-black" label="Yours" />
             <Legend dot="bg-green-600" label="Winner" />
           </div>
