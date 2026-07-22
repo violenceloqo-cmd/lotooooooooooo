@@ -24,8 +24,12 @@ function fmtAmount(x: number | undefined): string {
 
 function errorMessage(json: ReserveResponse): string {
   switch (json.error) {
-    case "insufficient_holding":
-      return `This wallet only holds ${fmtAmount(json.ui_amount)} $${TOKEN_TICKER}. You need at least ${MIN_TOKEN_HOLDING_UI.toLocaleString()} to enter.`;
+    case "insufficient_holding": {
+      const need = typeof json.required === "number" && Number.isFinite(json.required)
+        ? json.required
+        : MIN_TOKEN_HOLDING_UI;
+      return `This wallet only holds ${fmtAmount(json.ui_amount)} $${TOKEN_TICKER}. You need at least ${need.toLocaleString()} to enter.`;
+    }
     case "wallet_already_picked":
       return "This wallet already reserved a number this round. One pick per wallet per round.";
     case "board_full":

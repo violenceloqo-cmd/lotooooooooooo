@@ -8,6 +8,13 @@ function required(name: string): string {
   return v;
 }
 
+/** Parse the min-holding threshold, tolerating "100,000" / "100_000" / spaces. */
+function parseMinHolding(raw: string | undefined): number {
+  const cleaned = (raw ?? "").replace(/[,_\s]/g, "");
+  const n = Number(cleaned);
+  return Number.isFinite(n) && n > 0 ? n : 100_000;
+}
+
 export const env = {
   SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL!,
   SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
@@ -20,7 +27,9 @@ export const env = {
   // SPL mint of the project token a wallet must hold to enter.
   get LOTTO_TOKEN_MINT()          { return required("LOTTO_TOKEN_MINT"); },
   // Minimum UI-amount of the token (decimals-aware). Falls back to 100_000.
-  LOTTO_MIN_TOKEN_AMOUNT_UI: Number(process.env.LOTTO_MIN_TOKEN_AMOUNT_UI ?? "100000"),
+  // Strip commas/underscores/spaces so a value like "100,000" doesn't parse to
+  // NaN — a NaN threshold would reject EVERY wallet (balance >= NaN is false).
+  LOTTO_MIN_TOKEN_AMOUNT_UI: parseMinHolding(process.env.LOTTO_MIN_TOKEN_AMOUNT_UI),
 
   // Optional: Helius RPC. If unset, falls back to the public Solana RPC.
   HELIUS_API_KEY: process.env.HELIUS_API_KEY ?? "",
