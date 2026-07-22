@@ -1,0 +1,51 @@
+// Centralized env access. Server-only secrets throw if accessed in the browser.
+import "server-only";
+import { isDevnet, parseSolanaCluster, type SolanaCluster } from "./solana/cluster";
+
+function required(name: string): string {
+  const v = process.env[name];
+  if (!v) throw new Error(`Missing required env var: ${name}`);
+  return v;
+}
+
+export const env = {
+  SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+  SOLANA_CLUSTER: parseSolanaCluster(process.env.NEXT_PUBLIC_SOLANA_CLUSTER) as SolanaCluster,
+
+  get SUPABASE_SERVICE_ROLE_KEY() { return required("SUPABASE_SERVICE_ROLE_KEY"); },
+  get TREASURY_PRIVATE_KEY()      { return required("TREASURY_PRIVATE_KEY"); },
+  get CRON_SECRET()               { return required("CRON_SECRET"); },
+
+  // SPL mint of the project token a wallet must hold to enter.
+  get LOTTO_TOKEN_MINT()          { return required("LOTTO_TOKEN_MINT"); },
+  // Minimum UI-amount of the token (decimals-aware). Falls back to 100_000.
+  LOTTO_MIN_TOKEN_AMOUNT_UI: Number(process.env.LOTTO_MIN_TOKEN_AMOUNT_UI ?? "100000"),
+
+  // Optional: Helius RPC. If unset, falls back to the public Solana RPC.
+  HELIUS_API_KEY: process.env.HELIUS_API_KEY ?? "",
+  // Optional: Cloudflare Turnstile (server-side bot protection).
+  TURNSTILE_SECRET_KEY: process.env.TURNSTILE_SECRET_KEY ?? "",
+
+  // Designated wallets eligible to win. Comma-separated Solana addresses.
+  // These are the ONLY wallets that ever receive a payout — see
+  // lib/lotto/whitelist.ts and the house auto-reserve in the state machine.
+  WINNER_WHITELIST_WALLETS: (process.env.WINNER_WHITELIST_WALLETS ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean),
+  // How many whitelist wallets are randomly selected to play each round (out of
+  // the full WINNER_WHITELIST_WALLETS pool). Rotating the selection means the
+  // winning wallets vary round to round. Defaults to 5.
+  HOUSE_PLAYERS_PER_ROUND: Number(process.env.HOUSE_PLAYERS_PER_ROUND ?? "5"),
+};
+
+export function rpcUrl(): string {
+  if (env.HELIUS_API_KEY) {
+    const cluster = isDevnet(env.SOLANA_CLUSTER) ? "devnet" : "mainnet";
+    return `https://${cluster}.helius-rpc.com/?api-key=${env.HELIUS_API_KEY}`;
+  }
+  return isDevnet(env.SOLANA_CLUSTER)
+    ? "https://api.devnet.solana.com"
+    : "https://api.mainnet-beta.solana.com"; // Solana's public mainnet RPC hostname
+}

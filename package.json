@@ -1,0 +1,46 @@
+{
+  "name": "lotto-coin",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "logs": "node scripts/fake-logs.js --interval=60",
+    "logs:fast": "node scripts/fake-logs.js --interval=10",
+    "logs:live": "node scripts/fake-logs.js --interval=15"
+  },
+  "dependencies": {
+    "@react-three/drei": "^10.7.7",
+    "@react-three/fiber": "^9.6.1",
+    "@react-three/rapier": "^2.2.0",
+    "@solana/web3.js": "^1.95.4",
+    "@supabase/supabase-js": "^2.45.4",
+    "bip39": "^3.1.0",
+    "bs58": "^6.0.0",
+    "clsx": "^2.1.1",
+    "ed25519-hd-key": "^1.3.0",
+    "framer-motion": "^11.11.9",
+    "next": "^16.2.6",
+    "qrcode.react": "^4.0.1",
+    "react": "^19.2.6",
+    "react-dom": "^19.2.6",
+    "tailwind-merge": "^2.5.4",
+    "three": "^0.184.0",
+    "tweetnacl": "^1.0.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.7.5",
+    "@types/react": "^19.2.15",
+    "@types/react-dom": "^19.2.3",
+    "@types/three": "^0.184.1",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.47",
+    "tailwindcss": "^3.4.13",
+    "typescript": "^5.6.3",
+    "vitest": "^2.1.2"
+  }
+}
