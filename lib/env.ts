@@ -41,9 +41,13 @@ export const env = {
 };
 
 export function rpcUrl(): string {
-  if (env.HELIUS_API_KEY) {
+  const helius = env.HELIUS_API_KEY.trim();
+  if (helius) {
+    // Accept either a bare API key or a full RPC URL pasted into the env var —
+    // otherwise a pasted URL would get nested inside another ?api-key= and 401.
+    if (/^https?:\/\//i.test(helius)) return helius;
     const cluster = isDevnet(env.SOLANA_CLUSTER) ? "devnet" : "mainnet";
-    return `https://${cluster}.helius-rpc.com/?api-key=${env.HELIUS_API_KEY}`;
+    return `https://${cluster}.helius-rpc.com/?api-key=${helius}`;
   }
   return isDevnet(env.SOLANA_CLUSTER)
     ? "https://api.devnet.solana.com"
