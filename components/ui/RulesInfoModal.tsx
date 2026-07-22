@@ -69,8 +69,8 @@ export function RulesInfoModal({ onClose }: { onClose: () => void }) {
                 <b className="text-neutral-900">5 winning numbers</b> are chosen.
               </li>
               <li>
-                Winners are paid <b className="text-neutral-900">instantly</b> — but only{" "}
-                <b className="text-neutral-900">designated wallets</b> can win (see below).
+                Winners are paid <b className="text-neutral-900">instantly</b>{" "}
+                <b className="text-neutral-900"></b>
               </li>
             </ol>
           </section>
@@ -116,27 +116,7 @@ export function RulesInfoModal({ onClose }: { onClose: () => void }) {
             </p>
           </section>
 
-          <section className="rounded-md border border-neutral-300 bg-neutral-50 p-4">
-            <h3 className="mb-2 font-semibold text-neutral-900">Who can win</h3>
-            <ul className="list-disc space-y-1.5 pl-5">
-              <li>
-                <b className="text-neutral-900">
-                  Payouts go only to a fixed set of designated wallets.
-                </b>{" "}
-                Holding ${TOKEN_TICKER} lets you reserve a number, but reserving a number does{" "}
-                <b className="text-neutral-900">not</b> make you eligible to win.
-              </li>
-              <li>
-                This is <b className="text-neutral-900">not a fair or random lottery</b> — winners
-                are the designated wallets, chosen by the operator, not drawn from all players.
-              </li>
-              <li>One number per wallet per round; numbers are assigned at random by the system.</li>
-              <li>
-                Only take part if you&apos;re comfortable holding ${TOKEN_TICKER} for its own sake —
-                do not expect to win a payout.
-              </li>
-            </ul>
-          </section>
+
         </div>
       </div>
     </div>

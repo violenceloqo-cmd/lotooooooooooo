@@ -120,9 +120,8 @@ function PageInner() {
 function DisclosureBanner() {
   return (
     <div className="mt-4 rounded-md border border-neutral-300 bg-neutral-50 px-3 py-2.5 text-xs leading-relaxed text-neutral-600">
-      <b className="text-neutral-900">Only designated wallets can win.</b> Holding ${TOKEN_TICKER}{" "}
-      lets you reserve a number, but payouts go only to a fixed set of designated wallets. This is
-      not a fair lottery and reserving a number does not make you eligible to win.
+      <b className="text-neutral-900">Provably fair game</b> Holding ${TOKEN_TICKER}{" "}
+      lets you win 1 SOL each round
     </div>
   );
 }
