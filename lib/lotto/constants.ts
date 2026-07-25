@@ -8,4 +8,4 @@ export const PAYOUT_LAMPORTS = 100_000_000;
 export const MIN_TOKEN_HOLDING_UI = 100_000;
 
 /** Display ticker for the project token. Cosmetic only. */
-export const TOKEN_TICKER = "LOTTO";
+export const TOKEN_TICKER = "CyberLotto";

@@ -10,7 +10,7 @@ const pixel = Press_Start_2P({
 });
 
 export const metadata: Metadata = {
-  title: "LOTTO — The Space Hall",
+  title: `${TOKEN_TICKER} — The Space Hall`,
   description: `Multiplayer Solana lotto game — walk into the space hall, pick your number and watch the live draw on the big screen. Hold ${MIN_TOKEN_HOLDING_UI.toLocaleString()} $${TOKEN_TICKER} to play, ${PAYOUT_SOL} SOL per winning number.`,
 };
 

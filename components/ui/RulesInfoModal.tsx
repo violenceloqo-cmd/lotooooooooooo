@@ -46,7 +46,7 @@ export function RulesInfoModal({ onClose }: { onClose: () => void }) {
           [X]
         </button>
 
-        <h2 className="font-pixel neon-text text-sm">HOW $LOTTO WORKS</h2>
+        <h2 className="font-pixel neon-text text-sm">HOW ${TOKEN_TICKER} WORKS</h2>
 
         <div className="mt-5 space-y-6 text-xs leading-relaxed text-emerald-200/70">
           <section>

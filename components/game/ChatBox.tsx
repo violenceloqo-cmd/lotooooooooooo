@@ -5,6 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChatMsg } from "./useMultiplayer";
 import { sfx } from "../../lib/game/sfx";
+import { TOKEN_TICKER } from "../../lib/lotto/constants";
 
 interface Props {
   chat: ChatMsg[];
@@ -54,8 +55,7 @@ export function ChatBox({ chat, sendChat, onFocusChange }: Props) {
       >
         {chat.length === 0 ? (
           <p className="text-emerald-200/40">
-            You entered the LOTTO space hall. Walk to the terminal to bet, watch the big screen for
-            the draw.
+            {`You entered the $${TOKEN_TICKER} space hall. Walk to the terminal to bet, watch the big screen for the draw.`}
           </p>
         ) : (
           chat.map((m, i) => (

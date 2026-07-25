@@ -28,7 +28,7 @@ export function SkinSelect({ initialName, initialSkin, onJoin }: Props) {
           "radial-gradient(ellipse at 50% -20%, rgba(153,69,255,0.25), transparent 55%), radial-gradient(ellipse at 50% 120%, rgba(20,241,149,0.18), transparent 55%), #04060a",
       }}
     >
-      <h1 className="font-pixel neon-text text-center text-2xl sm:text-3xl">$LOTTO</h1>
+      <h1 className="font-pixel neon-text text-center text-2xl sm:text-3xl">${TOKEN_TICKER}</h1>
       <p className="font-pixel purple-text mt-3 text-center text-[11px] sm:text-xs">
         THE SPACE HALL — LIVE SOLANA LOTTO
       </p>
