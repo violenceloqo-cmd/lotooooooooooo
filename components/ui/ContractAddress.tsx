@@ -43,7 +43,7 @@ export function ContractAddress() {
       onClick={handleCopy}
       title={copied ? "Copied!" : `Copy contract address: ${CONTRACT_ADDRESS}`}
       aria-label="Copy contract address"
-      className="rounded-md border border-neutral-300 px-3 py-1.5 font-mono text-xs text-neutral-600 hover:bg-neutral-100"
+      className="pixel-panel font-pixel px-3 py-2 text-[10px] text-emerald-200/80 hover:text-white"
     >
       {copied ? "Copied ✓" : `CA ${shorten(CONTRACT_ADDRESS)}`}
     </button>

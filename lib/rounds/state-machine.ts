@@ -1,31 +1,34 @@
 // Drives round transitions. Called every minute by /api/cron/tick.
 //
-//   upcoming → active     (when starts_at reached; auto-reserves the round's
-//                          1-2 designated "house" winning numbers)
-//   active   → completed  (when ends_at reached; the house numbers become the
-//                          winners, queues their payouts, creates next round —
-//                          all in the same tick)
+//   upcoming → active     (when starts_at reached)
+//   active   → completed  (when ends_at reached; 5 winning numbers are drawn
+//                          FAIRLY at random from 1..100, any reserved number
+//                          that matches wins and its payout is queued, next
+//                          round is created — all in the same tick)
 //
-// Winners are ONLY ever the designated-wallet house numbers (see
-// reserveHouseEntries + lib/lotto/whitelist). There is no blockhash draw.
+// The draw uses Node's CSPRNG (crypto.randomInt). Winning numbers are stored
+// on the round row; the game-room big screen streams them to every player.
 //
 // Under the token-gated model there are no deposits / webhooks / sweeps /
 // refunds — reservations are atomic at /api/reserve. The state machine is
 // therefore intentionally tiny: lifecycle + payout draining.
 import "server-only";
+import { randomInt } from "crypto";
 import { sb } from "../supabase/server";
-import { activateRound, createRound, reserveHouseEntries } from "./bootstrap";
+import { activateRound, createRound } from "./bootstrap";
 import { processPayouts } from "../payouts/process";
-import { winnersForActivity } from "../lotto/whitelist";
 import { PAYOUT_LAMPORTS } from "../lotto/constants";
+
+/** How many winning numbers are drawn per round. */
+const WINNING_NUMBERS_PER_ROUND = 5;
 
 /** Any round whose ends_at is older than this and isn't completed is
  *  considered zombied (RPC outage / missed cron tick around the draw) and
  *  is force-completed. Belt-and-suspenders. */
 const ROUND_STUCK_AFTER_MS = 15 * 60 * 1000;
-/** After a round completes, give the UI time to drop all winning balls into
- *  their pedestals (~5s) and let players see the winners (~25s extra) before
- *  the next round becomes active. */
+/** After a round completes, give the big screen time to stream the winning
+ *  numbers one by one (~20s) and let players see the winners before the next
+ *  round becomes active. */
 export const REVEAL_DELAY_MS = 30 * 1000;
 
 type RoundStatus = "upcoming" | "active" | "completed";
@@ -42,6 +45,18 @@ type Round = {
 /** Any non-completed status. Legacy 'drawing'/'settling' rows from the old
  *  state machine are still recognized for cleanup. */
 const LIVE_STATUSES = ["upcoming", "active", "drawing", "settling"] as const;
+
+/** Fair draw: k distinct numbers from 1..100 via CSPRNG, ascending. */
+function drawWinningNumbers(k: number): number[] {
+  const pool = Array.from({ length: 100 }, (_, i) => i + 1);
+  const out: number[] = [];
+  for (let i = 0; i < k; i++) {
+    const j = randomInt(pool.length);
+    out.push(pool[j]);
+    pool.splice(j, 1);
+  }
+  return out.sort((a, b) => a - b);
+}
 
 async function loadRound(id: number): Promise<Round | null> {
   const { data } = await sb().from("rounds").select("*").eq("id", id).maybeSingle();
@@ -146,66 +161,50 @@ async function runTick(): Promise<{ actions: string[] }> {
   // upcoming → active
   if (round.status === "upcoming" && now >= new Date(round.starts_at)) {
     await activateRound(BigInt(round.id));
-    // Claim the round's designated house winning numbers now, while the whole
-    // board is still available. These are the only numbers that can win.
-    const house = await reserveHouseEntries(BigInt(round.id));
-    actions.push(
-      `round ${round.id} → active` +
-        (house.length ? ` (house numbers ${house.join(",")})` : " (no house numbers)")
-    );
+    actions.push(`round ${round.id} → active`);
     round = await loadRound(round.id);
     if (!round) return { actions };
   }
 
   // active → completed
   if (round.status === "active" && now >= new Date(round.ends_at)) {
-    // Winners come only from the round's house numbers (auto-reserved for
-    // designated wallets at activation). How MANY of them win scales with real-
-    // player activity: 1-2 when quiet, up to the whole whitelist when full.
-    // No blockhash draw.
+    // Fair draw: 5 distinct random numbers from 1..100. Any player who
+    // reserved one of them wins PAYOUT_LAMPORTS.
+    const winners = drawWinningNumbers(WINNING_NUMBERS_PER_ROUND);
+
     const { data: reservedRows } = await sb()
       .from("numbers")
-      .select("id, n, payout_wallet, is_house")
+      .select("id, n, payout_wallet")
       .eq("round_id", round.id)
       .eq("status", "reserved");
-
     const rows = reservedRows ?? [];
-    const houseRows = rows.filter((r) => r.is_house === true);
-    const realPlayers = rows.length - houseRows.length;
-
-    // Choose how many house numbers win, then pick that many at random.
-    const winnerCount = winnersForActivity(realPlayers, houseRows.length);
-    const shuffledHouse = houseRows.slice();
-    for (let i = shuffledHouse.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [shuffledHouse[i], shuffledHouse[j]] = [shuffledHouse[j], shuffledHouse[i]];
-    }
-    const winnerRows = shuffledHouse.slice(0, winnerCount);
-    const winners = winnerRows.map((r) => r.n as number).sort((a, b) => a - b);
+    const winnerRows = rows.filter((r) => winners.includes(r.n as number));
 
     const { error: roundUpdErr } = await sb()
       .from("rounds")
       .update({
         status: "completed",
         draw_blockhash: null,
-        // winning_numbers must be null (constraint) when there are no winners.
-        winning_numbers: winners.length > 0 ? winners : null,
+        winning_numbers: winners,
       })
       .eq("id", round.id);
     if (roundUpdErr) {
       throw new Error(
         `complete-round update failed: ${roundUpdErr.message}. ` +
-          `If this mentions winning_numbers or is_house, your DB schema is out ` +
-          `of date — run supabase/migrations/0002_whitelist_winners.sql.`
+          `If this mentions winning_numbers, your DB schema is out of date — ` +
+          `run supabase/migrations/0001_init.sql.`
       );
     }
 
-    if (winners.length > 0) {
+    if (winnerRows.length > 0) {
       await sb()
         .from("numbers")
         .update({ is_winner: true })
         .eq("round_id", round.id)
-        .in("n", winners);
+        .in(
+          "n",
+          winnerRows.map((r) => r.n as number)
+        );
 
       const payoutRows = winnerRows
         .filter((r) => !!r.payout_wallet)
@@ -222,8 +221,8 @@ async function runTick(): Promise<{ actions: string[] }> {
     }
 
     actions.push(
-      `round ${round.id} → completed, ${realPlayers} players, winners ` +
-        `${winners.length ? winners.join(",") : "none"}`
+      `round ${round.id} → completed, ${rows.length} picks, drew ${winners.join(",")}, ` +
+        `${winnerRows.length} winning picks`
     );
     const nextStartsAt = new Date(Date.now() + REVEAL_DELAY_MS);
     await createRound({ startsAt: nextStartsAt });

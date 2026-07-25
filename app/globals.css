@@ -3,19 +3,117 @@
 @tailwind utilities;
 
 :root {
-  --bg: #ffffff;
-  --fg: #111111;
+  --bg: #04060a;
+  --fg: #d4ffe9;
+  --neon: #14f195;
+  --purple: #9945ff;
 }
 
 html,
 body {
   background: var(--bg);
   color: var(--fg);
+  overscroll-behavior: none;
 }
 
 body {
-  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial,
-    sans-serif;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
+}
+
+.font-pixel {
+  font-family: var(--font-pixel), ui-monospace, monospace;
+}
+
+.pixelated {
+  image-rendering: pixelated;
+}
+
+/* Reusable dark pixel-UI panel (space hall HUD). */
+.pixel-panel {
+  background: rgba(5, 10, 9, 0.88);
+  border: 2px solid #1e3b2f;
+  box-shadow:
+    0 0 0 1px #050a08,
+    inset 0 0 12px rgba(20, 241, 149, 0.06);
+}
+
+.neon-text {
+  color: var(--neon);
+  text-shadow: 0 0 6px rgba(20, 241, 149, 0.7);
+}
+
+.purple-text {
+  color: #c39aff;
+  text-shadow: 0 0 6px rgba(153, 69, 255, 0.7);
+}
+
+/* Slim dark scrollbars for chat / feed logs. */
+.pixel-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+.pixel-scroll::-webkit-scrollbar-track {
+  background: #060b09;
+}
+.pixel-scroll::-webkit-scrollbar-thumb {
+  background: #1e3b2f;
+}
+
+/* Walking bob for the sprite image inside a moving player wrapper. */
+@keyframes sprite-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6%); }
+}
+.walking .sprite-img {
+  animation: sprite-bob 0.32s ease-in-out infinite;
+}
+
+@keyframes pop-in {
+  0% { transform: scale(0.3); opacity: 0; }
+  70% { transform: scale(1.15); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.pop-in {
+  animation: pop-in 0.35s ease-out both;
+}
+
+@keyframes soft-blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.soft-blink {
+  animation: soft-blink 1.1s steps(2, end) infinite;
+}
+
+@keyframes screen-glow {
+  0%, 100% { box-shadow: inset 0 0 40px rgba(20, 241, 149, 0.08); }
+  50% { box-shadow: inset 0 0 60px rgba(20, 241, 149, 0.16); }
+}
+.screen-glow {
+  animation: screen-glow 3s ease-in-out infinite;
+}
+
+/* CRT scanlines over the big screen. */
+.scanlines::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: repeating-linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 0px,
+    rgba(0, 0, 0, 0) 2px,
+    rgba(0, 0, 0, 0.22) 3px
+  );
+}
+
+/* Touch controls: only show on coarse pointers (phones/tablets). */
+.touch-only {
+  display: none;
+}
+@media (pointer: coarse) {
+  .touch-only {
+    display: grid;
+  }
 }

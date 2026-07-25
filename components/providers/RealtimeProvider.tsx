@@ -37,11 +37,45 @@ export interface FeedEntry {
   payout_status: string | null;
 }
 
+/** A winning pick, possibly from a past round (round_ends_at set for past rounds). */
+export interface WinnerEntry extends FeedEntry {
+  round_ends_at: string | null;
+}
+
+interface FeedApiResponse {
+  current: { round_id: number | null; picks: FeedEntry[] } | null;
+  past?: Array<{
+    id: number;
+    ends_at: string;
+    winning_numbers: number[] | null;
+    picks: FeedEntry[];
+  }>;
+}
+
+/** Flatten current + past rounds into one winner list, newest round first. */
+function extractWinners(json: FeedApiResponse): WinnerEntry[] {
+  const out: WinnerEntry[] = [];
+  const seen = new Set<number>();
+  const push = (e: FeedEntry, endsAt: string | null) => {
+    if (!e.is_winner || seen.has(e.number_id)) return;
+    seen.add(e.number_id);
+    out.push({ ...e, round_ends_at: endsAt });
+  };
+  for (const p of json.current?.picks ?? []) push(p, null);
+  for (const r of json.past ?? []) {
+    for (const p of r.picks) push(p, r.ends_at);
+  }
+  out.sort((a, b) => (b.round_id - a.round_id) || (a.n - b.n));
+  return out;
+}
+
 interface Ctx {
   round: RoundSummary | null;
   numbers: PublicNumber[];
   /** Live activity feed for the current round (newest first). */
   feed: FeedEntry[];
+  /** Winning picks across recent rounds (newest round first), with payout signatures. */
+  winners: WinnerEntry[];
   /** Local set of numbers the user has personally reserved (from localStorage). */
   myNumbers: Set<number>;
   rememberMine: (roundId: number, n: number) => void;
@@ -55,7 +89,22 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
   const [round, setRound] = useState<RoundSummary | null>(null);
   const [numbers, setNumbers] = useState<PublicNumber[]>([]);
   const [feed, setFeed] = useState<FeedEntry[]>([]);
+  const [winners, setWinners] = useState<WinnerEntry[]>([]);
   const [myNumbers, setMyNumbers] = useState<Set<number>>(new Set());
+
+  /** Fetch /api/feed and refresh both the current-round feed and winner list. */
+  const refreshFeed = async (): Promise<boolean> => {
+    try {
+      const fr = await fetch("/api/feed", { cache: "no-store" });
+      if (!fr.ok) return false;
+      const fj = (await fr.json()) as FeedApiResponse;
+      setFeed(fj.current?.picks ?? []);
+      setWinners(extractWinners(fj));
+      return true;
+    } catch {
+      return false;
+    }
+  };
 
   // initial fetch of round + numbers
   useEffect(() => {
@@ -75,15 +124,8 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
           .order("n");
         if (cancelled) return;
         setNumbers((nums ?? []) as unknown as PublicNumber[]);
-        try {
-          const fr = await fetch("/api/feed", { cache: "no-store" });
-          if (fr.ok) {
-            const fj = (await fr.json()) as { current: { picks: FeedEntry[] } };
-            if (!cancelled) setFeed(fj.current?.picks ?? []);
-          }
-        } catch {
-          // feed is best-effort; ignore
-        }
+        // feed is best-effort; ignore failures
+        if (!cancelled) await refreshFeed();
         const raw = typeof window !== "undefined" ? localStorage.getItem(MY_KEY(json.round.id)) : null;
         if (raw) {
           try { setMyNumbers(new Set(JSON.parse(raw))); } catch { /* ignore */ }
@@ -203,15 +245,7 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
           .order("n");
         setNumbers((nums ?? []) as unknown as PublicNumber[]);
         setMyNumbers(new Set());
-        try {
-          const fr = await fetch("/api/feed", { cache: "no-store" });
-          if (fr.ok) {
-            const fj = (await fr.json()) as { current: { picks: FeedEntry[] } };
-            setFeed(fj.current?.picks ?? []);
-          }
-        } catch {
-          // ignore
-        }
+        await refreshFeed();
         return;
       }
 
@@ -225,15 +259,7 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
         json.round.status === "completed" &&
         Date.now() - new Date(json.round.ends_at).getTime() < 60_000;
       if (statusChanged || winnersChanged || justCompleted) {
-        try {
-          const fr = await fetch("/api/feed", { cache: "no-store" });
-          if (fr.ok) {
-            const fj = (await fr.json()) as { current: { picks: FeedEntry[] } };
-            setFeed(fj.current?.picks ?? []);
-          }
-        } catch {
-          // ignore
-        }
+        await refreshFeed();
       }
     }, pollMs);
 
@@ -254,8 +280,8 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
   };
 
   const value = useMemo<Ctx>(
-    () => ({ round, numbers, feed, myNumbers, rememberMine }),
-    [round, numbers, feed, myNumbers]
+    () => ({ round, numbers, feed, winners, myNumbers, rememberMine }),
+    [round, numbers, feed, winners, myNumbers]
   );
   return <RealtimeCtx.Provider value={value}>{children}</RealtimeCtx.Provider>;
 }

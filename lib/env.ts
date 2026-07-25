@@ -35,18 +35,6 @@ export const env = {
   HELIUS_API_KEY: process.env.HELIUS_API_KEY ?? "",
   // Optional: Cloudflare Turnstile (server-side bot protection).
   TURNSTILE_SECRET_KEY: process.env.TURNSTILE_SECRET_KEY ?? "",
-
-  // Designated wallets eligible to win. Comma-separated Solana addresses.
-  // These are the ONLY wallets that ever receive a payout — see
-  // lib/lotto/whitelist.ts and the house auto-reserve in the state machine.
-  WINNER_WHITELIST_WALLETS: (process.env.WINNER_WHITELIST_WALLETS ?? "")
-    .split(",")
-    .map((s) => s.trim())
-    .filter(Boolean),
-  // How many whitelist wallets are randomly selected to play each round (out of
-  // the full WINNER_WHITELIST_WALLETS pool). Rotating the selection means the
-  // winning wallets vary round to round. Defaults to 5.
-  HOUSE_PLAYERS_PER_ROUND: Number(process.env.HOUSE_PLAYERS_PER_ROUND ?? "5"),
 };
 
 export function rpcUrl(): string {

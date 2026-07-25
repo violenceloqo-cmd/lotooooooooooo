@@ -1,11 +1,10 @@
 // POST /api/reserve
-// Body: { round_id, holding_wallet, turnstile_token? }
+// Body: { round_id, n, holding_wallet, turnstile_token? }
 //
 // Verifies the wallet holds at least LOTTO_MIN_TOKEN_AMOUNT_UI of the project
-// token, then "blind picks" — the server atomically assigns a RANDOM available
-// number to the wallet (the player never chooses). No intermediate `pending`
-// state, no deposit address — the holding wallet is the payout wallet. The
-// chosen number is returned as `n`.
+// token, then atomically reserves the SPECIFIC number the player chose
+// (1..100). No intermediate `pending` state, no deposit address — the holding
+// wallet is the payout wallet. The reserved number is returned as `n`.
 import { NextResponse } from "next/server";
 import { sb } from "../../../lib/supabase/server";
 import { verifyTurnstile } from "../../../lib/turnstile";
@@ -18,7 +17,12 @@ export const dynamic = "force-dynamic";
 const LATE_RESERVATION_CUTOFF_MS = 30 * 1000;
 
 export async function POST(req: Request) {
-  let body: { round_id?: number; holding_wallet?: string; turnstile_token?: string };
+  let body: {
+    round_id?: number;
+    n?: number;
+    holding_wallet?: string;
+    turnstile_token?: string;
+  };
   try {
     body = await req.json();
   } catch {
@@ -26,11 +30,15 @@ export async function POST(req: Request) {
   }
 
   const roundId = Number(body.round_id);
+  const n = Number(body.n);
   const holdingWallet = String(body.holding_wallet ?? "").trim();
   const turnstileToken = String(body.turnstile_token ?? "");
 
   if (!Number.isFinite(roundId) || roundId <= 0) {
     return NextResponse.json({ error: "bad_round_id" }, { status: 400 });
+  }
+  if (!Number.isInteger(n) || n < 1 || n > 100) {
+    return NextResponse.json({ error: "bad_number" }, { status: 400 });
   }
   if (!isValidSolanaAddress(holdingWallet)) {
     return NextResponse.json({ error: "bad_holding_wallet" }, { status: 400 });
@@ -75,14 +83,14 @@ export async function POST(req: Request) {
     );
   }
 
-  // Blind pick: the DB function atomically selects a random still-available
-  // number and flips it to reserved (FOR UPDATE SKIP LOCKED, so concurrent
-  // callers get different numbers). The partial unique index
-  // numbers_one_per_wallet_per_round still enforces one pick per wallet.
-  const { data: chosenN, error: rpcErr } = await sb().rpc("reserve_random_number", {
+  // Atomic reservation of the chosen number. FOR UPDATE in the DB function
+  // means concurrent callers racing for the same number serialize — exactly
+  // one wins. The partial unique index numbers_one_per_wallet_per_round still
+  // enforces one pick per wallet per round.
+  const { data: reservedN, error: rpcErr } = await sb().rpc("reserve_chosen_number", {
     p_round_id: roundId,
     p_wallet: holdingWallet,
-    p_house: false,
+    p_n: n,
   });
 
   if (rpcErr) {
@@ -93,14 +101,14 @@ export async function POST(req: Request) {
     }
     return NextResponse.json({ error: "db_error", detail: rpcErr.message }, { status: 500 });
   }
-  if (chosenN == null) {
-    // No available numbers left — every slot is reserved.
-    return NextResponse.json({ error: "board_full" }, { status: 409 });
+  if (reservedN == null) {
+    // Someone grabbed this number first.
+    return NextResponse.json({ error: "number_taken" }, { status: 409 });
   }
 
   return NextResponse.json({
     ok: true,
-    n: chosenN,
+    n: reservedN,
     round_id: roundId,
     ui_amount: holding.uiAmount,
     payout_sol: PAYOUT_SOL,

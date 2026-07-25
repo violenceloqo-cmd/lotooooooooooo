@@ -8,7 +8,7 @@ type Tier = {
 };
 
 const TIERS: Tier[] = [
-  { mc: "Launch → 50K", payout: "5 SOL" },
+  { mc: "Launch → 50K", payout: "0.5 SOL" },
   { mc: "50K+", payout: "7 SOL" },
   { mc: "80K+", payout: "10 SOL" },
   { mc: "120K+", payout: "15 SOL" },
@@ -31,70 +31,76 @@ export function RulesInfoModal({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 px-4 py-8"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 py-8"
       onClick={onClose}
     >
       <div
-        className="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg border border-neutral-200 bg-white p-6"
+        className="pixel-panel pixel-scroll relative max-h-[90vh] w-full max-w-lg overflow-y-auto p-6 text-emerald-100"
         onClick={(e) => e.stopPropagation()}
       >
         <button
           onClick={onClose}
           aria-label="Close"
-          className="absolute right-4 top-4 text-xl leading-none text-neutral-400 hover:text-neutral-900"
+          className="font-pixel absolute right-4 top-4 text-xs text-emerald-500/70 hover:text-emerald-200"
         >
-          ×
+          [X]
         </button>
 
-        <h2 className="text-xl font-semibold">How BLIND works</h2>
+        <h2 className="font-pixel neon-text text-sm">HOW $LOTTO WORKS</h2>
 
-        <div className="mt-5 space-y-6 text-sm leading-relaxed text-neutral-600">
+        <div className="mt-5 space-y-6 text-xs leading-relaxed text-emerald-200/70">
           <section>
-            <h3 className="mb-2 font-semibold text-neutral-900">The basics</h3>
+            <h3 className="font-pixel mb-2 text-[10px] text-white">THE BASICS</h3>
             <ol className="list-decimal space-y-1.5 pl-5">
               <li>
                 Hold at least{" "}
-                <b className="text-neutral-900">
+                <b className="text-emerald-100">
                   {MIN_TOKEN_HOLDING_UI.toLocaleString()} ${TOKEN_TICKER}
                 </b>{" "}
                 in a Solana wallet.
               </li>
               <li>
-                Hit <b className="text-neutral-900">Pick a number blindly</b> — the system reserves a
-                random number for you. You don&apos;t choose it.
+                Walk up to the <b className="text-emerald-100">betting terminal</b> in the hall and
+                pick the exact number you want (1–100).
               </li>
               <li>Paste the holding wallet to confirm — no fee, no deposit, no signature.</li>
               <li>
-                Every <b className="text-neutral-900">5 minutes</b> a round ends and{" "}
-                <b className="text-neutral-900">5 winning numbers</b> are chosen.
+                Every <b className="text-emerald-100">5 minutes</b> the round ends and{" "}
+                <b className="text-emerald-100">5 winning numbers</b> are drawn at random, streamed
+                live on the big screen for everyone in the room.
               </li>
               <li>
-                Winners are paid <b className="text-neutral-900">instantly</b>{" "}
-                <b className="text-neutral-900"></b>
+                If a drawn number is yours, <b className="text-emerald-100">{PAYOUT_SOL} SOL</b> is
+                paid to your wallet instantly — automatically.
               </li>
             </ol>
           </section>
 
           <section>
-            <h3 className="mb-2 font-semibold text-neutral-900">
-              Where do the payouts come from?
-            </h3>
+            <h3 className="font-pixel mb-2 text-[10px] text-white">FAIR DRAW</h3>
             <p>
-              Payouts are funded <b className="text-neutral-900">100% from creator rewards</b>. There
-              is no entry fee, no deposit, and no rake — every SOL paid out comes directly from the
-              token&apos;s creator-reward stream.
-            </p>
-            <p className="mt-2">
-              Each winning number is paid <b className="text-neutral-900">{PAYOUT_SOL} SOL</b>, with 5
-              winners per round — <b className="text-neutral-900">5 SOL paid out every round</b>. As
-              the token grows, the payout pool scales up at fixed market-cap milestones:
+              The 5 winning numbers are drawn server-side with a cryptographically secure RNG from
+              all 100 numbers — nobody (including the house) knows them before the big screen
+              does. One bet per wallet per round.
             </p>
           </section>
 
           <section>
-            <h3 className="mb-2 font-semibold text-neutral-900">Payout tiers (per 5-min round)</h3>
-            <div className="overflow-hidden rounded-md border border-neutral-200">
-              <div className="grid grid-cols-2 border-b border-neutral-200 bg-neutral-50 px-4 py-2 text-xs font-medium text-neutral-500">
+            <h3 className="font-pixel mb-2 text-[10px] text-white">WHERE PAYOUTS COME FROM</h3>
+            <p>
+              Payouts are funded <b className="text-emerald-100">100% from creator rewards</b>.
+              There is no entry fee, no deposit, and no rake — every SOL paid out comes directly
+              from the token&apos;s creator-reward stream. As the token grows, the payout pool
+              scales up at fixed market-cap milestones:
+            </p>
+          </section>
+
+          <section>
+            <h3 className="font-pixel mb-2 text-[10px] text-white">
+              PAYOUT TIERS (PER 5-MIN ROUND)
+            </h3>
+            <div className="overflow-hidden border-2 border-emerald-900/70">
+              <div className="grid grid-cols-2 border-b-2 border-emerald-900/70 bg-emerald-950/40 px-4 py-2 text-[10px] text-emerald-200/60">
                 <span>Market cap</span>
                 <span className="text-right">Payout / round</span>
               </div>
@@ -102,21 +108,19 @@ export function RulesInfoModal({ onClose }: { onClose: () => void }) {
                 <div
                   key={t.mc}
                   className={`grid grid-cols-2 items-center px-4 py-2.5 ${
-                    i !== TIERS.length - 1 ? "border-b border-neutral-100" : ""
+                    i !== TIERS.length - 1 ? "border-b border-emerald-900/40" : ""
                   }`}
                 >
-                  <span className="font-medium text-neutral-900">{t.mc}</span>
-                  <span className="text-right font-medium text-neutral-900">{t.payout}</span>
+                  <span className="font-medium text-emerald-100">{t.mc}</span>
+                  <span className="neon-text text-right font-medium">{t.payout}</span>
                 </div>
               ))}
             </div>
-            <p className="mt-2 text-xs text-neutral-400">
-              Tiers unlock automatically once the token&apos;s market cap crosses the threshold. The
-              higher the MC, the bigger the prize pool — every single round, forever.
+            <p className="mt-2 text-[10px] text-emerald-200/40">
+              Tiers unlock automatically once the token&apos;s market cap crosses the threshold.
+              The higher the MC, the bigger the prize pool — every single round, forever.
             </p>
           </section>
-
-
         </div>
       </div>
     </div>

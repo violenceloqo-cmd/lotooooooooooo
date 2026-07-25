@@ -1,15 +1,17 @@
--- Lotto Coin schema — token-gated entry model.
--- Apply via: paste into the Supabase SQL editor and run on a fresh database.
+-- Lotto Coin schema — token-gated pick-your-number model.
+-- Apply via: paste this entire file into the Supabase SQL editor and run
+-- on a fresh database.
 --
 -- Concept:
 --   * 5-minute rounds, 100 numbers per round.
 --   * Entry is token-gated: a wallet must hold >= LOTTO_MIN_TOKEN_AMOUNT_UI
 --     of the project SPL token. The reservation endpoint verifies this over
---     Solana RPC then atomically flips the number from 'available' to
---     'reserved'. No deposits, no webhooks, no sweeps, no refunds.
+--     Solana RPC then atomically reserves the chosen number via
+--     reserve_chosen_number(). No deposits, no webhooks, no sweeps, no refunds.
 --   * One pick per wallet per round (enforced via a partial unique index).
---   * After the timer, 5 winners are drawn from a finalized blockhash and
---     each receives PAYOUT_LAMPORTS (0.2 SOL) from the treasury.
+--   * After the timer, 5 winning numbers are drawn fairly at random (CSPRNG
+--     in the app). Any reserved number that matches wins and is paid from the
+--     treasury.
 
 create extension if not exists pgcrypto;
 
@@ -76,6 +78,53 @@ create table if not exists payouts (
   unique (number_id)
 );
 create index if not exists payouts_status_idx on payouts (status, created_at);
+
+----------------------------------------------------------------
+-- Atomic reservation of a SPECIFIC number.
+--
+-- Locks the requested (round, n) row and flips it available -> reserved in
+-- one statement. Returns the reserved n, or NULL when the number is already
+-- taken (or doesn't exist). FOR UPDATE makes concurrent callers racing for
+-- the same number serialize — exactly one wins, the rest get NULL.
+--
+-- The numbers_one_per_wallet_per_round unique index still raises 23505 if
+-- p_wallet already reserved a number this round; callers surface that as
+-- wallet_already_picked.
+----------------------------------------------------------------
+create or replace function reserve_chosen_number(
+  p_round_id bigint,
+  p_wallet   text,
+  p_n        smallint
+)
+returns smallint
+language plpgsql
+as $$
+declare
+  chosen_id bigint;
+begin
+  select id into chosen_id
+  from numbers
+  where round_id = p_round_id and n = p_n and status = 'available'
+  limit 1
+  for update;
+
+  if chosen_id is null then
+    return null;  -- number already taken
+  end if;
+
+  update numbers
+  set status         = 'reserved',
+      payout_wallet  = p_wallet,
+      holding_wallet = p_wallet,
+      reserved_at    = now()
+  where id = chosen_id;
+
+  return p_n;
+end;
+$$;
+
+-- Only the server (service role) may call this; never exposed to anon.
+revoke all on function reserve_chosen_number(bigint, text, smallint) from public, anon, authenticated;
 
 ----------------------------------------------------------------
 -- Realtime: publish numbers + rounds so the browser can subscribe
