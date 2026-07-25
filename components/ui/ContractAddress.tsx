@@ -2,10 +2,11 @@
 import { useEffect, useState } from "react";
 
 const CONTRACT_ADDRESS =
-  process.env.NEXT_PUBLIC_LOTTO_TOKEN_MINT ?? "hsc2QF9xbiKXwJh9EmZ9Gg651K9MyVSej58hFtbpump";
+  process.env.NEXT_PUBLIC_LOTTO_TOKEN_MINT ??
+  "vjXMsE4gigT9tENcrZdkCpuMHCqxtEUCCCsWft8pump";
 
 function shorten(addr: string) {
-  return `${addr.slice(0, 4)}…${addr.slice(-4)}`;
+  return `${addr.slice(0, 6)}…${addr.slice(-6)}`;
 }
 
 export function ContractAddress() {
@@ -41,11 +42,16 @@ export function ContractAddress() {
     <button
       type="button"
       onClick={handleCopy}
-      title={copied ? "Copied!" : `Copy contract address: ${CONTRACT_ADDRESS}`}
-      aria-label="Copy contract address"
-      className="pixel-panel font-pixel px-3 py-2 text-[10px] text-emerald-200/80 hover:text-white"
+      title={copied ? "Copied!" : `${CONTRACT_ADDRESS} — click to copy`}
+      aria-label={`Copy token address ${CONTRACT_ADDRESS}`}
+      className="pixel-panel group pointer-events-auto px-3 py-2 hover:text-white"
     >
-      {copied ? "Copied ✓" : `CA ${shorten(CONTRACT_ADDRESS)}`}
+      <span className="font-pixel block text-[8px] text-emerald-200/50 group-hover:text-emerald-200/70">
+        TOKEN CA
+      </span>
+      <span className="font-mono block text-[10px] text-emerald-200/90 group-hover:text-white">
+        {copied ? "Copied ✓" : shorten(CONTRACT_ADDRESS)}
+      </span>
     </button>
   );
 }
