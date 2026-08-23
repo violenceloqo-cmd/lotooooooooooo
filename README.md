@@ -1,6 +1,6 @@
 # LOTTO — The Space Hall
 
-Multiplayer mini web-game on Solana. Players pick a Trader skin, walk into a pixel-art space hall, chat, and bet on the exact number they want (1–100) at the in-room betting terminal. Every 5 minutes the round ends and **5 winning numbers are drawn fairly at random**, streamed live on the giant wall screen for everyone in the room. Each winning pick pays 0.1 SOL from the treasury.
+Multiplayer mini web-game on Solana. Players pick a Trader skin, walk into a pixel-art space hall, chat, and bet on the exact number they want (1–100) at the in-room betting terminal. Every 5 minutes the round ends and **5 winning numbers are drawn fairly at random**, streamed live on the giant wall screen for everyone in the room. Each winning pick pays 0.3 SOL from the treasury.
 
 **Token-gated entry** — a wallet must hold at least `LOTTO_MIN_TOKEN_AMOUNT_UI` (default 100,000) of the project SPL token (`$LOTTO`) to place a bet. No fees, no deposits — just hold the bag.
 
@@ -10,7 +10,7 @@ Multiplayer mini web-game on Solana. Players pick a Trader skin, walk into a pix
 2. Players walk their Trader up to the betting terminal (or press `E` next to it), pick the exact number they want on the live board, and paste the wallet that holds `$LOTTO`. `/api/reserve` verifies the token balance over RPC (classic SPL Token and Token-2022) and atomically reserves the chosen number via the `reserve_chosen_number` DB function. A partial unique index enforces one bet per wallet per round.
 3. At round end (`ends_at`), the state machine draws **5 distinct winning numbers with a CSPRNG** (`crypto.randomInt`) from all 100 numbers and stores them on the round.
 4. The big screen in the game room streams the winning numbers one by one to every connected player.
-5. Any reserved number that matches a drawn number wins: a payout row is queued and `processPayouts` sends 0.1 SOL from `TREASURY_PRIVATE_KEY` to the holder's wallet automatically.
+5. Any reserved number that matches a drawn number wins: a payout row is queued and `processPayouts` sends 0.3 SOL from `TREASURY_PRIVATE_KEY` to the holder's wallet automatically.
 
 ## Multiplayer
 
@@ -98,7 +98,7 @@ In production, Vercel Cron runs `/api/cron/tick` every minute automatically (con
 
 ## Operational notes
 
-- **Treasury balance**: worst case is 5 winners × 0.1 SOL per round. Keep enough SOL for the rounds you want to cover.
+- **Treasury balance**: worst case is 5 winners × 0.3 SOL per round. Keep enough SOL for the rounds you want to cover.
 - **Token-gate bypass**: the check happens server-side via Solana RPC. A wallet that proves the holding once can still transfer the tokens out afterwards and remain reserved — by design, per the simplest UX.
 - **Cron failures**: the state machine is idempotent. If a tick fails, the next one resumes. Look for stuck rounds via `select * from rounds where status != 'completed'`.
 - **Manual reconciliation**: failed payouts land in `payouts.status='failed'` after 3 attempts. Investigate `last_error`.
