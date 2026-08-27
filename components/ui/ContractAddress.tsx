@@ -2,8 +2,7 @@
 import { useEffect, useState } from "react";
 
 const CONTRACT_ADDRESS =
-  process.env.NEXT_PUBLIC_LOTTO_TOKEN_MINT ??
-  "vjXMsE4gigT9tENcrZdkCpuMHCqxtEUCCCsWft8pump";
+  process.env.LOTTO_TOKEN_MINT ?? "5heMpvfE98hJjrurgRMvHXqHDWnQnAqHw7Vsa2pPpump";
 
 function shorten(addr: string) {
   return `${addr.slice(0, 6)}…${addr.slice(-6)}`;

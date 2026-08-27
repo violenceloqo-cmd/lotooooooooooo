@@ -16,9 +16,9 @@ function parseMinHolding(raw: string | undefined): number {
 }
 
 export const env = {
-  SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-  SOLANA_CLUSTER: parseSolanaCluster(process.env.NEXT_PUBLIC_SOLANA_CLUSTER) as SolanaCluster,
+  SUPABASE_URL: process.env.SUPABASE_URL!,
+  SUPABASE_ANON_KEY: process.env.SUPABASE_ANON_KEY!,
+  SOLANA_CLUSTER: parseSolanaCluster(process.env.SOLANA_CLUSTER) as SolanaCluster,
 
   get SUPABASE_SERVICE_ROLE_KEY() { return required("SUPABASE_SERVICE_ROLE_KEY"); },
   get TREASURY_PRIVATE_KEY()      { return required("TREASURY_PRIVATE_KEY"); },

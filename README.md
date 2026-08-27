@@ -33,7 +33,7 @@ Confirm Realtime is enabled on the `numbers` and `rounds` tables (the migration 
 ### 2. Project token
 
 - Deploy/identify your SPL token mint on Solana (e.g. via pump.fun).
-- Put the mint address in `LOTTO_TOKEN_MINT` (and `NEXT_PUBLIC_LOTTO_TOKEN_MINT` for the CA button).
+- Put the mint address in `LOTTO_TOKEN_MINT`.
 - Set `LOTTO_MIN_TOKEN_AMOUNT_UI` to the human-readable minimum holding (default `100000`).
 
 ### 3. Treasury
@@ -67,14 +67,14 @@ In production, Vercel Cron runs `/api/cron/tick` every minute automatically (con
 
 ## Test plan (devnet first)
 
-1. Set `NEXT_PUBLIC_SOLANA_CLUSTER=devnet`.
+1. Set `SOLANA_CLUSTER=devnet`.
 2. Airdrop SOL to the treasury (`solana airdrop 5 <treasury_address> --url devnet`).
 3. Create a devnet SPL token and mint at least 100,000 of it to a test wallet. Set `LOTTO_TOKEN_MINT` to the new mint.
 4. Run `npm run dev`, hit `/api/cron/tick` once to start a round.
 5. Open two browsers, pick different skins — both avatars should see each other move and chat.
 6. Walk to the terminal, bet on a specific number with the token-holding wallet. Confirm that exact number flips to `reserved` on the board in both browsers.
 7. Wait 5 minutes. Watch the big screen stream the 5 drawn numbers. If one matches your pick, verify the payout tx on the devnet explorer.
-8. Flip `NEXT_PUBLIC_SOLANA_CLUSTER=mainnet` and use your real pump.fun mint for production.
+8. Flip `SOLANA_CLUSTER=mainnet` and use your real pump.fun mint for production.
 
 ## Files
 

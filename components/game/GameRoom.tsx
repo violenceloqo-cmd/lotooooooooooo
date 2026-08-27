@@ -17,7 +17,7 @@ import { PAYOUT_SOL } from "../../lib/lotto/constants";
 import { shortAddr, solscanAddr, solscanTx } from "../../lib/solscan";
 import { parseSolanaCluster } from "../../lib/solana/cluster";
 
-const CLUSTER = parseSolanaCluster(process.env.NEXT_PUBLIC_SOLANA_CLUSTER);
+const CLUSTER = parseSolanaCluster(process.env.SOLANA_CLUSTER);
 
 // Stage = background art pixel grid.
 const STAGE_W = 1536;
